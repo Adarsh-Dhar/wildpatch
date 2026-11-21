@@ -73,6 +73,52 @@ const scenarioTruthById: Record<string, ScenarioTruth> = {
       },
     },
   },
+  "fern-hollow-drought-v1": {
+    cause: "drought",
+    components: ["soil", "vegetation", "wildlife"],
+    severity: "moderate",
+    diagnosisMessage: "A prolonged rainfall deficit best explains the woodland-wide stress.",
+    actionRules: {
+      "habitat-corridor": {
+        role: "primary",
+        interventionPoints: 14,
+        recoveryPoints: 8,
+        effects: { vegetation: 12, biodiversity: 10 },
+      },
+      "bank-control": {
+        role: "supporting",
+        interventionPoints: 6,
+        recoveryPoints: 4,
+        effects: { soil: 8 },
+      },
+    },
+  },
+  "clover-field-invasive-v1": {
+    cause: "invasive",
+    components: ["vegetation", "soil", "wildlife"],
+    severity: "severe",
+    diagnosisMessage: "The invasive grass is crowding native flowers and reducing pollinator habitat.",
+    actionRules: {
+      "remove-invasives": {
+        role: "primary",
+        interventionPoints: 15,
+        recoveryPoints: 8,
+        effects: { vegetation: 18, biodiversity: 8 },
+      },
+      "plant-native-grass": {
+        role: "supporting",
+        interventionPoints: 8,
+        recoveryPoints: 5,
+        effects: { vegetation: 12, soil: 3 },
+      },
+      "habitat-corridor": {
+        role: "supporting",
+        interventionPoints: 5,
+        recoveryPoints: 3,
+        effects: { biodiversity: 5 },
+      },
+    },
+  },
 };
 
 export function getScenarioTruth(scenarioId: string): ScenarioTruth {

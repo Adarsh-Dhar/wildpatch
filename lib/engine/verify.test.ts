@@ -13,7 +13,7 @@ describe("restoration verifier", () => {
   it("selects one reproducible scenario for each UTC challenge date", () => {
     const firstDay = new Date("2026-01-01T00:00:00.000Z");
     const sameDay = new Date("2026-01-01T23:59:00.000Z");
-    const nextDays = [0, 1, 2].map((offset) =>
+    const nextDays = Array.from({ length: scenarioCatalog.length }, (_, offset) =>
       getDailyScenario(new Date(firstDay.getTime() + offset * 86_400_000)).id,
     );
 
@@ -26,10 +26,12 @@ describe("restoration verifier", () => {
     const actionId =
       scenario.id === "reedmere-inflow-v1"
         ? "restore-flow"
-        : scenario.id === "sedgewick-invasive-v1"
+        : scenario.id === "sedgewick-invasive-v1" || scenario.id === "clover-field-invasive-v1"
           ? "remove-invasives"
-          : "block-ditch";
-    const zone = actionId === "block-ditch" ? "ditch" : actionId === "restore-flow" ? "stream" : "marsh";
+          : scenario.id === "fern-hollow-drought-v1"
+            ? "habitat-corridor"
+            : "block-ditch";
+    const zone = actionId === "block-ditch" ? "ditch" : actionId === "restore-flow" ? "stream" : actionId === "habitat-corridor" ? "bank" : "marsh";
     const report = verify(
       {
         ...verificationCases[0].submission,

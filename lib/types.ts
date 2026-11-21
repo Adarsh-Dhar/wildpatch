@@ -46,7 +46,8 @@ export type ActionId =
   | "fish-stocking"
   | "fertilizer"
   | "wind-pump"
-  | "habitat-corridor";
+  | "habitat-corridor"
+  | "plant-native-grass";
 
 export type Conditions = {
   water: number;

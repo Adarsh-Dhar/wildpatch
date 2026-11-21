@@ -13,7 +13,7 @@ import { useGame } from "@/lib/engine/store";
 import { useGameData } from "@/lib/data/context";
 import { actionCost } from "@/lib/engine/actions";
 import { useSettings } from "@/lib/ui/settings-context";
-import { assetUrl } from "@/lib/config";
+import { assetUrl, biomeArtwork } from "@/lib/config";
 import { Blight } from "../art/Blight";
 import { FenIllustration } from "../art/FenIllustration";
 import { AgentSpeechBubble, ChunkyButton, ParchmentCard } from "../ui-kit";
@@ -30,7 +30,8 @@ function secondsUntilUtcMidnight() {
 
 export function Briefing() {
   const { state, dispatch } = useGame();
-  const { scenario } = useGameData();
+  const { scenario, dailyPlayerCount } = useGameData();
+  const artwork = biomeArtwork[scenario.biome];
   const { settings } = useSettings();
   const todayReport = state.report ?? state.lastReport;
   const [countdown, setCountdown] = useState(86_400);
@@ -84,8 +85,8 @@ export function Briefing() {
       <div className="hero-wrap briefing-hero">
         <img
           className="briefing-land"
-          src={assetUrl("wetland-dry.webp")}
-          alt={`A low-water wetland at ${scenario.siteName}`}
+          src={assetUrl(artwork.before)}
+          alt={`A degraded ${scenario.biome} habitat at ${scenario.siteName}`}
         />
         <div className="briefing-vignette" />
         <div className="hero-stamp">
@@ -97,7 +98,9 @@ export function Briefing() {
           <Sprout aria-hidden="true" />
         </div>
         <Blight mood="scheming" className="briefing-blight" />
-        <FenIllustration className="briefing-scenery" siteName={scenario.siteName} />
+        {scenario.biome === "wetland" && (
+          <FenIllustration className="briefing-scenery" siteName={scenario.siteName} />
+        )}
       </div>
       <AgentSpeechBubble className="briefing-quote">
         {scenario.story}
@@ -169,7 +172,7 @@ export function Briefing() {
       </ChunkyButton>
       <div className="social-proof">
         <span>
-          <b>1,284</b> restorers have played today
+          <b>{dailyPlayerCount.toLocaleString()}</b> restorers have played today
         </span>
         <span className="social-divider">·</span>
         <span>

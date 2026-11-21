@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, integer, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, jsonb, uniqueIndex } from "drizzle-orm/pg-core";
 import type { Report, Submission } from "@/lib/types";
 
 export const user = pgTable("user", {
@@ -55,4 +55,4 @@ export const playerResults = pgTable("player_results", {
   submission: jsonb("submission").$type<Submission>().notNull(),
   report: jsonb("report").$type<Report>().notNull(),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
-});
+}, (table) => [uniqueIndex("player_results_userId_scenarioId_key").on(table.userId, table.scenarioId)]);

@@ -221,11 +221,23 @@ export function verify(
       sum + (investigationTools.find((tool) => tool.id === id)?.cost ?? 0),
     0,
   );
-  const returnedWildlife = [
-    ...(total >= 70 ? ["Heron"] : []),
-    ...(conditions.water >= 55 ? ["Frog chorus"] : []),
-    ...(total >= 85 ? ["Dragonfly"] : []),
-  ];
+  const returnedWildlife =
+    scenario.biome === "forest"
+      ? [
+          ...(conditions.biodiversity >= 50 ? ["Red fox"] : []),
+          ...(conditions.vegetation >= 55 ? ["White-tailed deer"] : []),
+          ...(total >= 85 ? ["Spotted salamander"] : []),
+        ]
+      : scenario.biome === "grassland"
+        ? [
+            ...(conditions.biodiversity >= 50 ? ["Bumblebee"] : []),
+            ...(total >= 70 ? ["Red fox"] : []),
+          ]
+        : [
+            ...(total >= 70 ? ["Heron"] : []),
+            ...(conditions.water >= 55 ? ["Frog chorus"] : []),
+            ...(total >= 85 ? ["Dragonfly"] : []),
+          ];
   const unlockedAchievements = [
     ...(diagnosis === 20 ? ["Perfect diagnosis"] : []),
     ...(plan.some((piece) => piece.actionId === "block-ditch") && !hasHarmfulAction

@@ -7,7 +7,7 @@ import { useGame } from "@/lib/engine/store";
 import { Restorer } from "../art/Restorer";
 import { BottomSheet, ChunkyButton, EvidenceCard, ProgressBar } from "../ui-kit";
 
-const vagueReadout = "Not much to see here. Try another part of the wetland.";
+const vagueReadout = "Not much to see here. Try another part of the landscape.";
 export function Investigate() {
   const { state, dispatch } = useGame();
   const { investigationTools, scenario } = useGameData();

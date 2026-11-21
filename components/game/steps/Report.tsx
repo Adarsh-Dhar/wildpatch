@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useGame } from "@/lib/engine/store";
 import { useGameData } from "@/lib/data/context";
-import { assetUrl } from "@/lib/config";
+import { assetUrl, biomeArtwork } from "@/lib/config";
 import { Blight } from "../art/Blight";
 import { JudgeOak } from "../art/JudgeOak";
 import { WildlifeSprite, type WildlifeName } from "../art/Wildlife";
@@ -96,8 +96,13 @@ export function Report() {
     ["Heron", "Heron"],
     ["Frog chorus", "Frog"],
     ["Dragonfly", "Dragonfly"],
+    ["Red fox", "Fox"],
+    ["White-tailed deer", "Deer"],
+    ["Bumblebee", "Bee"],
+    ["Spotted salamander", "Salamander"],
   ]);
   const mood = report.verdictMood;
+  const artwork = biomeArtwork[data.scenario.biome];
   return (
     <>
       <div className="report-hero">
@@ -113,7 +118,7 @@ export function Report() {
             <br />
             <em>
               {mood === "approving"
-                ? "The wetland is responding."
+                ? `The ${data.scenario.biome} is responding.`
                 : mood === "thoughtful"
                   ? "Some choices need rethinking."
                   : "Keep learning from the land."}
@@ -226,7 +231,7 @@ export function Report() {
         <div className="compare-slider">
           <div className="compare-base">
             <img
-              src={assetUrl("wetland-dry.webp")}
+              src={assetUrl(artwork.before)}
               alt={`${data.scenario.siteName} before restoration`}
             />
           </div>
@@ -238,7 +243,7 @@ export function Report() {
             }}
           >
             <img
-              src={assetUrl("wetland-recovering.webp")}
+              src={assetUrl(artwork.after)}
               alt={`${data.scenario.siteName} projected recovery`}
             />
           </div>
@@ -271,18 +276,9 @@ export function Report() {
                   ? "Water quality"
                   : key[0].toUpperCase() + key.slice(1)
               }
-              from={35}
+              from={data.scenario.conditions[key]}
               value={report.finalConditions[key]}
-              delta={
-                report.finalConditions[key] -
-                {
-                  water: 35,
-                  soil: 55,
-                  waterQuality: 70,
-                  vegetation: 48,
-                  biodiversity: 52,
-                }[key]
-              }
+              delta={report.finalConditions[key] - data.scenario.conditions[key]}
             />
           ))}
         </div>
@@ -295,8 +291,8 @@ export function Report() {
         <Blight mood={report.total >= 80 ? "defeated" : "scheming"} size={64} />
         <p>
           {report.total >= 80
-            ? "Blight drifts away as the wetland finds room to recover."
-            : "Blight peeks through the reeds: “Not so fast…”"}
+            ? `Blight drifts away as ${data.scenario.siteName} begins to recover.`
+            : "Blight lingers over the field: “Not so fast…”"}
         </p>
       </section>
       <section className="reward-card">
@@ -352,7 +348,7 @@ export function Report() {
       )}
       <section className="share-card">
         <div className="share-top">
-          <span>WILDPATCH · DAY 01</span>
+          <span>WILDPATCH · {data.scenario.challengeDate ?? "DAILY"}</span>
           <span>STREAK {state.streak}</span>
         </div>
         <strong>
@@ -360,7 +356,7 @@ export function Report() {
           <span>/100</span>
         </strong>
         <p>
-          {shareGrid} · Wetland · Streak {state.streak}
+          {shareGrid} · {data.scenario.biome} · Streak {state.streak}
         </p>
         <button className="share-copy" onClick={() => void copyShare()}>
           {copied && <LeafBurst seed={report.total} />}

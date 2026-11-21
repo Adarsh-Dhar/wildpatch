@@ -107,6 +107,66 @@ export const scenarioCatalog: Scenario[] = [
       quick: "The pool has water. The unfamiliar plants are spreading fast.",
     },
   },
+  {
+    id: "fern-hollow-drought-v1",
+    biome: "forest",
+    difficulty: "intermediate",
+    credits: 100,
+    investigationPoints: 12,
+    conditions: { water: 52, soil: 42, waterQuality: 82, vegetation: 38, biodiversity: 45 },
+    siteName: "Fern Hollow",
+    headline: "Fern Hollow is thinning at the edges.",
+    story: "A dry year has left this woodland fragile. Follow the field signs before the canopy loses more ground.",
+    summary: "Young trees are struggling, the forest floor is brittle, and wildlife sightings are falling. Find the pressure and help the woodland recover.",
+    hint: "The canopy is thinning across several slopes. Check whether this is a local disturbance or a wider water stress.",
+    postHint: "Compare soil moisture, spring flow, and the timing of the canopy decline.",
+    fieldNotes: [
+      { title: "Dry forest floor", detail: "Soil moisture is 34% below the long-term seasonal range" },
+      { title: "Sparse new growth", detail: "Seedling survival has fallen across three ridge plots" },
+      { title: "Quieter understory", detail: "Bird and small-mammal sightings are down near the driest slopes" },
+    ],
+    evidence: {
+      water: "Spring flow is low across the ridge; no new drainage channel is present",
+      soil: "Moisture readings are low at both shallow and deep sample points",
+      vegetation: "Young native trees are stressed across multiple slopes, not one clearing",
+      wildlife: "Understory sightings fell after the dry season began",
+      historical: "Canopy loss follows two years of below-average rainfall",
+      terrain: "Slope and soil depth are unchanged from the prior survey",
+      habitat: "Forest-edge habitat is fragmenting where seedlings fail to establish",
+      records: "Rainfall is 31% below the seasonal average; no recent land-use change is recorded",
+      quick: "The forest floor is brittle, even away from the old trail.",
+    },
+  },
+  {
+    id: "clover-field-invasive-v1",
+    biome: "grassland",
+    difficulty: "beginner",
+    credits: 100,
+    investigationPoints: 12,
+    conditions: { water: 58, soil: 48, waterQuality: 76, vegetation: 32, biodiversity: 40 },
+    siteName: "Clover Field",
+    headline: "Clover Field is losing its native flowers.",
+    story: "A familiar green has spread across the meadow, but the pollinators have gone quiet. Find out what is crowding them out.",
+    summary: "Native flowers are disappearing while one fast-spreading plant dominates the open ground. Read the evidence before choosing a response.",
+    hint: "Water and soil readings are close to normal. Look for a change in what is growing across the meadow.",
+    postHint: "Compare old plant surveys with the current plots and pollinator counts.",
+    fieldNotes: [
+      { title: "Native flowers receding", detail: "Native flowering cover has dropped from 64% to 27%" },
+      { title: "One plant spreading", detail: "A non-native grass now dominates the central meadow" },
+      { title: "Pollinators missing", detail: "Butterfly and bee counts are down across the affected plots" },
+    ],
+    evidence: {
+      water: "Moisture is within the seasonal range; no irrigation change is recorded",
+      soil: "Soil structure and nutrient readings remain near baseline",
+      vegetation: "A non-native grass has expanded rapidly as native flowers receded",
+      wildlife: "Pollinator counts are lowest in plots dominated by the unfamiliar grass",
+      historical: "The grass first appears in survey records three seasons ago",
+      terrain: "The meadow has no new grading, drainage, or access roads",
+      habitat: "Open flower patches are shrinking across the meadow interior",
+      records: "Rainfall and soil moisture are near normal for this season",
+      quick: "The ground is healthy, but nearly every plot has the same unfamiliar grass.",
+    },
+  },
 ];
 
 function utcDay(date: Date) {
@@ -130,12 +190,12 @@ export const causes: { id: CauseId; title: string; description: string }[] = [
   {
     id: "drainage",
     title: "Drainage ditch altering the water regime",
-    description: "A constructed channel may be draining the marsh.",
+    description: "A constructed channel may be draining the site."
   },
   {
     id: "inflow",
     title: "Reduced upstream inflow",
-    description: "Water may no longer reach the wetland.",
+    description: "Water may no longer reach the habitat."
   },
   {
     id: "drought",
@@ -150,7 +210,7 @@ export const causes: { id: CauseId; title: string; description: string }[] = [
   {
     id: "invasive",
     title: "Invasive species takeover",
-    description: "Non-native plants may be outcompeting sedges.",
+    description: "Non-native plants may be outcompeting native vegetation."
   },
 ];
 
@@ -237,13 +297,13 @@ export const investigationTools: {
 ];
 
 export const investigationToolZones: Record<ToolId, FieldZone[]> = {
-  water: ["marsh", "ditch"],
-  soil: ["marsh", "bank"],
-  vegetation: ["marsh"],
-  wildlife: ["marsh", "upland"],
-  historical: ["ditch"],
-  terrain: ["ditch", "stream"],
-  habitat: ["bank"],
-  records: ["stream"],
+  water: ["marsh", "ditch", "stream", "bank", "upland"],
+  soil: ["marsh", "bank", "upland"],
+  vegetation: ["marsh", "bank", "upland"],
+  wildlife: ["marsh", "upland", "bank"],
+  historical: ["ditch", "stream", "bank", "upland"],
+  terrain: ["ditch", "stream", "bank", "upland"],
+  habitat: ["bank", "upland", "marsh"],
+  records: ["stream", "ditch", "upland"],
   quick: ["ditch", "stream", "marsh", "bank", "upland"],
 };

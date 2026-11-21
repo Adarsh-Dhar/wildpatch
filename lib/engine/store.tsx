@@ -49,6 +49,7 @@ export type GameState = {
   earnedAchievements: string[];
   verifying: boolean;
   bestScore: number;
+  xp: number;
   communityPoints: number;
   projectsCompleted: number;
   biomesExplored: number;
@@ -121,19 +122,15 @@ const initialState: GameState = {
   report: null,
   lastReport: null,
   unlockedSpecies: [],
-  earnedAchievements: [
-    "first-restoration",
-    "ten-ecosystems",
-    "daily-streak",
-    "three-biomes",
-  ],
+  earnedAchievements: [],
   verifying: false,
   bestScore: 0,
-  communityPoints: 3842,
-  projectsCompleted: 48,
-  biomesExplored: 8,
-  streak: 14,
-  restorationPoints: 3840,
+  xp: 0,
+  communityPoints: 0,
+  projectsCompleted: 0,
+  biomesExplored: 0,
+  streak: 0,
+  restorationPoints: 0,
   outfit: 0,
   celebration: 0,
   toast: "",
@@ -294,6 +291,7 @@ function reducer(state: GameState, action: Action): GameState {
         fertilizer: "upland",
         "wind-pump": "upland",
         "habitat-corridor": "bank",
+        "plant-native-grass": "upland",
       };
       const piece: PlacedPiece = {
         id: action.pieceId,
@@ -420,6 +418,16 @@ function reducer(state: GameState, action: Action): GameState {
     case "SHOW_REPORT": {
       if (!state.pendingReport) return state;
       const report = state.pendingReport;
+      const previousBest = state.bestScore;
+      const alreadyCompletedToday = previousBest > 0;
+      const newBest = report.total > previousBest;
+      const xpDelta = newBest ? report.rewards.xp - previousBest * 3 : 0;
+      const restorationPointDelta = newBest
+        ? report.rewards.restorationPoints - Math.round(previousBest * 0.9)
+        : 0;
+      const communityPointDelta = newBest
+        ? report.rewards.communityPoints - Math.round(previousBest / 4)
+        : 0;
       return {
         ...state,
         report,
@@ -438,13 +446,13 @@ function reducer(state: GameState, action: Action): GameState {
         pendingReport: null,
         verifying: false,
         stage: "Report",
-        bestScore: Math.max(state.bestScore, report.total),
-        communityPoints: state.communityPoints + report.rewards.communityPoints,
-        projectsCompleted: state.projectsCompleted + (state.lastReport ? 0 : 1),
-        biomesExplored: state.biomesExplored + (state.lastReport ? 0 : 1),
-        streak: state.lastReport ? state.streak : state.streak + 1,
-        restorationPoints:
-          state.restorationPoints + report.rewards.restorationPoints,
+        bestScore: Math.max(previousBest, report.total),
+        xp: state.xp + xpDelta,
+        communityPoints: state.communityPoints + communityPointDelta,
+        projectsCompleted: state.projectsCompleted + (alreadyCompletedToday ? 0 : 1),
+        biomesExplored: state.biomesExplored + (alreadyCompletedToday ? 0 : 1),
+        streak: alreadyCompletedToday ? state.streak : state.streak + 1,
+        restorationPoints: state.restorationPoints + restorationPointDelta,
         toast:
           report.total > state.bestScore
             ? "New best!"
@@ -492,9 +500,26 @@ export function buildSubmission(state: GameState): Submission | null {
 }
 
 type GameContextValue = { state: GameState; dispatch: React.Dispatch<Action> };
+type InitialGameStats = Pick<
+  GameState,
+  | "bestScore"
+  | "xp"
+  | "communityPoints"
+  | "projectsCompleted"
+  | "biomesExplored"
+  | "streak"
+  | "restorationPoints"
+  | "earnedAchievements"
+>;
 const GameContext = createContext<GameContextValue | null>(null);
-export function GameProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, initialState);
+export function GameProvider({
+  children,
+  initialStats,
+}: {
+  children: ReactNode;
+  initialStats: InitialGameStats;
+}) {
+  const [state, dispatch] = useReducer(reducer, { ...initialState, ...initialStats });
   const value = useMemo(() => ({ state, dispatch }), [state]);
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }

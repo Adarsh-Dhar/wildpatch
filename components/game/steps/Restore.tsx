@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, TriangleAlert, X } from "lucide-react";
 import { actionCost, restorationActions, isActionZoneValid, projectConditions } from "@/lib/engine/actions";
 import { buildSubmission, useGame } from "@/lib/engine/store";
@@ -11,6 +12,7 @@ import { BottomSheet, ChunkyButton, ProgressBar } from "../ui-kit";
 export function Restore() {
   const { state, dispatch } = useGame();
   const { scenario } = useGameData();
+  const router = useRouter();
   const [overBudgetOpen, setOverBudgetOpen] = useState(false);
   const spent = state.plan.reduce((sum, piece) => sum + actionCost(piece), 0);
   const projected = projectConditions(state.plan, scenario.conditions);
@@ -20,7 +22,9 @@ export function Restore() {
     if (!submission) return;
     dispatch({ type: "START_VERIFICATION" });
     try {
-      dispatch({ type: "RECEIVE_REPORT", report: await submitSolution(submission, scenario.id) });
+      const report = await submitSolution(submission, scenario.id);
+      dispatch({ type: "RECEIVE_REPORT", report });
+      router.refresh();
     } catch (error) {
       dispatch({
         type: "FAIL_VERIFICATION",

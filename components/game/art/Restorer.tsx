@@ -7,7 +7,7 @@ export function Restorer({
   mood = "idle",
   size = 92,
   className = "",
-  title = "Fern Wilder, field restorer",
+  title = "Field restorer avatar",
   animated = true,
 }: {
   outfit?: 0 | 1 | 2 | 3;

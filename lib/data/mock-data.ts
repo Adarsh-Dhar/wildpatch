@@ -109,33 +109,6 @@ export const parcels: Parcel[] = parcelNames.map((name, index) => {
   };
 });
 
-export const leaderboard = {
-  daily: [
-    { name: "mossy_marsh", score: 98, flair: "Wetland keeper" },
-    { name: "FernAndFury", score: 94, flair: "Field naturalist" },
-    { name: "otterly_wild", score: 91, flair: "Water watcher" },
-    { name: "reed_reader", score: 87, flair: "Careful planner" },
-    { name: "pond_pioneer", score: 82, flair: "Habitat helper" },
-    { name: "quiet_current", score: 78, flair: "Stream scout" },
-    { name: "sedge_saver", score: 74, flair: "Native plant friend" },
-    { name: "marsh_mender", score: 69, flair: "Field observer" },
-    { name: "willow_watcher", score: 63, flair: "Daily restorer" },
-    { name: "you", score: 0, flair: "Restoration Specialist", isYou: true },
-  ],
-  weekly: [
-    { name: "FernAndFury", score: 820, flair: "Field naturalist" },
-    { name: "mossy_marsh", score: 760, flair: "Wetland keeper" },
-    { name: "otterly_wild", score: 640, flair: "Water watcher" },
-    { name: "you", score: 0, flair: "Restoration Specialist", isYou: true },
-  ],
-  community: [
-    { name: "otterly_wild", score: 2840, flair: "Reserve steward" },
-    { name: "reed_reader", score: 2310, flair: "Habitat helper" },
-    { name: "mossy_marsh", score: 1970, flair: "Wetland keeper" },
-    { name: "you", score: 0, flair: "Restoration Specialist", isYou: true },
-  ],
-};
-
 export const milestones = [
   {
     target: 50,
@@ -205,13 +178,6 @@ export const achievements = [
   },
 ];
 
-export const specializations = [
-  { name: "Wetland Specialist", value: 82, icon: "water" },
-  { name: "Forest Restorer", value: 54, icon: "tree" },
-  { name: "Soil Conservationist", value: 38, icon: "soil" },
-  { name: "Water Quality Expert", value: 21, icon: "drop" },
-];
-
 export const species = [
   {
     name: "Great blue heron",
@@ -260,77 +226,5 @@ export const species = [
     discovered: false,
     habitat: "Mixed woodland and open meadow.",
     action: "Restore habitat corridors",
-  },
-];
-
-export const journalEntries = [
-  {
-    name: "Alder Run",
-    date: "Day 27",
-    score: 91,
-    outcome: "A careful water plan brought life back to the stream.",
-  },
-  {
-    name: "Cattail Reach",
-    date: "Day 19",
-    score: 86,
-    outcome: "Native plants are returning along the bank.",
-  },
-  {
-    name: "Fern Hollow",
-    date: "Day 12",
-    score: 79,
-    outcome: "A healthy canopy is beginning to recover.",
-  },
-];
-
-export const recentRestorations = [
-  {
-    player: "u/mossy_marsh",
-    parcel: "Fern Hollow",
-    species: "Heron",
-    time: "2m ago",
-  },
-  {
-    player: "u/otterly_wild",
-    parcel: "Cattail Reach",
-    species: "Frog",
-    time: "5m ago",
-  },
-  {
-    player: "u/FernAndFury",
-    parcel: "Alder Run",
-    species: "Dragonfly",
-    time: "8m ago",
-  },
-  {
-    player: "u/reed_reader",
-    parcel: "Bluebell Marsh",
-    species: "Bee",
-    time: "11m ago",
-  },
-  {
-    player: "u/pond_pioneer",
-    parcel: "Foxglove Meadow",
-    species: "Otter",
-    time: "15m ago",
-  },
-  {
-    player: "u/quiet_current",
-    parcel: "Willow North",
-    species: "Salamander",
-    time: "19m ago",
-  },
-  {
-    player: "u/sedge_saver",
-    parcel: "Reedbank",
-    species: "Heron",
-    time: "23m ago",
-  },
-  {
-    player: "u/fern_friend",
-    parcel: "Pinewater",
-    species: "Frog",
-    time: "27m ago",
   },
 ];
