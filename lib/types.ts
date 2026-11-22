@@ -17,7 +17,9 @@ export type CauseId =
   | "inflow"
   | "drought"
   | "nutrient"
-  | "invasive";
+  | "invasive"
+  | "overgrazing"
+  | "erosion";
 export type Confidence = "low" | "medium" | "high";
 export type Severity = "mild" | "moderate" | "severe";
 export type ComponentId =

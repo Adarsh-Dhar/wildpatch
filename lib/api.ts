@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { auth } from "./auth";
 import { db } from "./db";
 import { playerResults, user } from "./db/schema";
@@ -10,7 +10,8 @@ import {
   species,
   stages,
 } from "./data/mock-data";
-import { causes, getDailyScenario, investigationTools, scenarioCatalog } from "./engine/scenario";
+import { causes, investigationTools, scenarioCatalog } from "./engine/scenario";
+import { getPublishedDailyChallenge } from "./engine/daily-challenge";
 import { restorationActions } from "./engine/actions";
 import type { Confidence, Report, Tab } from "./types";
 
@@ -101,10 +102,11 @@ function rankRows(rows: LeaderboardRow[], currentUserId: string | undefined) {
 }
 
 export async function getInitialGameData() {
-  const [session, scenario] = await Promise.all([
+  const [session, challenge] = await Promise.all([
     auth.api.getSession({ headers: await headers() }),
-    Promise.resolve(getDailyScenario()),
+    getPublishedDailyChallenge(),
   ]);
+  const { scenario } = challenge;
   const now = new Date();
   const weekStart = new Date(now);
   weekStart.setUTCHours(0, 0, 0, 0);
@@ -269,7 +271,35 @@ export async function getInitialGameData() {
       restoredSites.set(site.siteName.toLowerCase(), row);
     }
   }
+  const sharedParcelResult = await db.execute(sql`
+    SELECT id, status, conditions, severity, updated_at
+    FROM public.world_parcels
+  `);
+  const sharedParcels = new Map(
+    sharedParcelResult.rows.map((row) => [String(row.id).toLowerCase(), row]),
+  );
   const worldParcels = parcels.map((parcel) => {
+    const saved = sharedParcels.get(parcel.name.toLowerCase());
+    if (saved) {
+      const lastUpdated = new Date(String(saved.updated_at));
+      const elapsedDays = Math.max(0, Math.floor((now.getTime() - lastUpdated.getTime()) / dayMilliseconds));
+      const savedConditions = saved.conditions as typeof parcel.conditions;
+      const conditions = elapsedDays > 0
+        ? {
+            ...savedConditions,
+            water: Math.max(0, savedConditions.water - elapsedDays * 2),
+            soil: Math.max(0, savedConditions.soil - elapsedDays),
+            vegetation: Math.max(0, savedConditions.vegetation - elapsedDays),
+            biodiversity: Math.max(0, savedConditions.biodiversity - elapsedDays),
+          }
+        : savedConditions;
+      return {
+        ...parcel,
+        status: String(saved.status) as typeof parcel.status,
+        conditions,
+        severity: String(saved.severity) as typeof parcel.severity,
+      };
+    }
     const result = restoredSites.get(parcel.name.toLowerCase());
     if (!result) return parcel;
     return {

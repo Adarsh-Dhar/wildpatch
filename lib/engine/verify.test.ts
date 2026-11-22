@@ -3,6 +3,18 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: vi.fn(async () => null) } },
 }));
+vi.mock("@/lib/engine/daily-challenge", async () => {
+  const [{ getDailyScenario }, { getScenarioTruth }] = await Promise.all([
+    import("./scenario"),
+    import("./scenario-private"),
+  ]);
+  return {
+    getPublishedDailyChallenge: vi.fn(async () => {
+      const scenario = getDailyScenario();
+      return { scenario, truth: getScenarioTruth(scenario.id) };
+    }),
+  };
+});
 import { POST } from "@/app/api/verify/route";
 import { verificationCases, verificationResults } from "./verify.test-cases";
 import { dailyScenario, getDailyScenario, scenarioCatalog } from "./scenario";
@@ -24,14 +36,18 @@ describe("restoration verifier", () => {
   it.each(scenarioCatalog)("scores the private answer key for $id", (scenario) => {
     const truth = getScenarioTruth(scenario.id);
     const actionId =
-      scenario.id === "reedmere-inflow-v1"
+      scenario.id === "reedmere-inflow-v1" || scenario.id === "willow-reach-inflow-v1"
         ? "restore-flow"
-        : scenario.id === "sedgewick-invasive-v1" || scenario.id === "clover-field-invasive-v1"
+        : scenario.id === "sedgewick-invasive-v1" || scenario.id === "clover-field-invasive-v1" || scenario.id === "prairie-edge-invasive-v1"
           ? "remove-invasives"
           : scenario.id === "fern-hollow-drought-v1"
             ? "habitat-corridor"
-            : "block-ditch";
-    const zone = actionId === "block-ditch" ? "ditch" : actionId === "restore-flow" ? "stream" : actionId === "habitat-corridor" ? "bank" : "marsh";
+            : scenario.id === "blue-stem-meadow-audit-v1"
+              ? "plant-native-grass"
+              : scenario.id === "ash-runoff-emergency-v1"
+                ? "bank-control"
+                : "block-ditch";
+    const zone = actionId === "block-ditch" ? "ditch" : actionId === "restore-flow" ? "stream" : actionId === "habitat-corridor" || actionId === "bank-control" ? "bank" : actionId === "plant-native-grass" ? "upland" : "marsh";
     const report = verify(
       {
         ...verificationCases[0].submission,

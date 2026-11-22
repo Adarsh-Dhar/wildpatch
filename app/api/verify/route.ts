@@ -4,8 +4,8 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { playerResults } from "@/lib/db/schema";
 import { actionCost, restorationActions } from "@/lib/engine/actions";
-import { getDailyScenario, investigationTools } from "@/lib/engine/scenario";
-import { getScenarioTruth } from "@/lib/engine/scenario-private";
+import { investigationTools } from "@/lib/engine/scenario";
+import { getPublishedDailyChallenge } from "@/lib/engine/daily-challenge";
 import { verify } from "@/lib/engine/verify";
 import type {
   ActionId,
@@ -19,7 +19,7 @@ import type {
   ToolId,
 } from "@/lib/types";
 
-const causes = new Set<CauseId>(["drainage", "inflow", "drought", "nutrient", "invasive"]);
+const causes = new Set<CauseId>(["drainage", "inflow", "drought", "nutrient", "invasive", "overgrazing", "erosion"]);
 const components = new Set<ComponentId>(["hydrology", "soil", "vegetation", "wildlife", "waterQuality"]);
 const confidences = new Set<Confidence>(["low", "medium", "high"]);
 const severities = new Set<Severity>(["mild", "moderate", "severe"]);
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid report." }, { status: 400 });
   }
 
-  const dailyScenario = getDailyScenario();
+  const { scenario: dailyScenario, truth } = await getPublishedDailyChallenge();
   if (isRecord(body) && body.scenarioId !== dailyScenario.id) {
     return NextResponse.json({ error: "This daily challenge has changed. Reload the field to continue." }, { status: 409 });
   }
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
   const report = verify(
     serverSubmission,
     dailyScenario,
-    getScenarioTruth(dailyScenario.id),
+    truth,
   );
   await db
     .insert(playerResults)
@@ -145,11 +145,34 @@ export async function POST(request: Request) {
       setWhere: sql`excluded.score > ${playerResults.score}`,
     });
 
+  const parcelStatus = report.total >= 80 ? "recovering" : "under-restoration";
+  const parcelSeverity = report.total >= 80 ? "mild" : "moderate";
+  await db.execute(sql`
+    INSERT INTO public.world_parcels (id, name, biome, status, conditions, severity, recovery_stage, updated_at)
+    VALUES (
+      ${dailyScenario.siteName}, ${dailyScenario.siteName}, ${dailyScenario.biome}, ${parcelStatus},
+      ${JSON.stringify(report.finalConditions)}::jsonb, ${parcelSeverity}, 'early-recovery', now()
+    )
+    ON CONFLICT (id) DO UPDATE SET
+      status = EXCLUDED.status,
+      conditions = EXCLUDED.conditions,
+      severity = EXCLUDED.severity,
+      recovery_stage = EXCLUDED.recovery_stage,
+      updated_at = now()
+  `);
+  await db.execute(sql`
+    INSERT INTO public.parcel_events (id, parcel_id, event_type, event_data)
+    VALUES (
+      ${crypto.randomUUID()}, ${dailyScenario.siteName}, 'restoration_reported',
+      ${JSON.stringify({ score: report.total, userId: session.user.id, scenarioId: dailyScenario.id })}::jsonb
+    )
+  `);
+
   return NextResponse.json(report);
 }
 
 export async function GET(request: Request) {
-  const dailyScenario = getDailyScenario();
+  const { scenario: dailyScenario } = await getPublishedDailyChallenge();
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user) {
     return NextResponse.json({ error: "Sign in to view your saved result." }, { status: 401 });
