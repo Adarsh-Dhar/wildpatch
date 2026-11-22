@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Activity,
   ArrowRight,
@@ -30,7 +31,8 @@ function secondsUntilUtcMidnight() {
 
 export function Briefing() {
   const { state, dispatch } = useGame();
-  const { scenario, dailyPlayerCount } = useGameData();
+  const router = useRouter();
+  const { scenario, dailyPlayerCount, isAuthenticated } = useGameData();
   const artwork = biomeArtwork[scenario.biome];
   const { settings } = useSettings();
   const todayReport = state.report ?? state.lastReport;
@@ -166,9 +168,15 @@ export function Briefing() {
       <ChunkyButton
         leafBurst
         className="full primary-button"
-        onClick={() => dispatch({ type: "SET_STAGE", stage: "Investigate" })}
+        onClick={() => {
+          if (!isAuthenticated) {
+            router.push("/sign-in");
+            return;
+          }
+          dispatch({ type: "SET_STAGE", stage: "Investigate" });
+        }}
       >
-        Begin investigation <ArrowRight aria-hidden="true" />
+        {isAuthenticated ? "Begin investigation" : "Sign in to play"} <ArrowRight aria-hidden="true" />
       </ChunkyButton>
       <div className="social-proof">
         <span>

@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, integer, jsonb, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, jsonb, uniqueIndex, date } from "drizzle-orm/pg-core";
 import type { Report, Submission } from "@/lib/types";
 
 export const user = pgTable("user", {
@@ -56,3 +56,52 @@ export const playerResults = pgTable("player_results", {
   report: jsonb("report").$type<Report>().notNull(),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 }, (table) => [uniqueIndex("player_results_userId_scenarioId_key").on(table.userId, table.scenarioId)]);
+
+export const dailyChallenges = pgTable("daily_challenges", {
+  challengeDate: date("challenge_date").primaryKey(),
+  scenarioId: text("scenario_id").notNull(),
+  scenarioSnapshot: jsonb("scenario_snapshot").notNull(),
+  truthSnapshot: jsonb("truth_snapshot").notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const worldParcels = pgTable("world_parcels", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  biome: text("biome").notNull(),
+  status: text("status").notNull(),
+  conditions: jsonb("conditions").notNull(),
+  severity: text("severity").notNull(),
+  protectedUntil: timestamp("protected_until", { withTimezone: true }),
+  recoveryStage: text("recovery_stage").notNull().default("stable"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const parcelEvents = pgTable("parcel_events", {
+  id: text("id").primaryKey(),
+  parcelId: text("parcel_id").notNull(),
+  eventType: text("event_type").notNull(),
+  eventData: jsonb("event_data").notNull(),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const scenarioDrafts = pgTable("scenario_drafts", {
+  id: text("id").primaryKey(),
+  candidate: jsonb("candidate").notNull(),
+  truth: jsonb("truth").notNull(),
+  status: text("status").notNull().default("pending_review"),
+  version: integer("version").notNull().default(1),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+});
+
+export const playerResources = pgTable("player_resources", {
+  userId: text("user_id").primaryKey(),
+  credits: integer("credits").notNull().default(100),
+  researchPoints: integer("research_points").notNull().default(12),
+  materials: jsonb("materials").$type<Record<string, number>>().notNull().default({}),
+  seedStock: jsonb("seed_stock").$type<Record<string, number>>().notNull().default({}),
+  labor: integer("labor").notNull().default(0),
+  equipment: jsonb("equipment").$type<string[]>().notNull().default([]),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

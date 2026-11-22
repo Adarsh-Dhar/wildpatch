@@ -364,6 +364,7 @@ export async function getInitialGameData() {
 
   return {
     scenario,
+    isAuthenticated: Boolean(currentUserId),
     causes,
     investigationTools: scenarioTools,
     restorationActions,
