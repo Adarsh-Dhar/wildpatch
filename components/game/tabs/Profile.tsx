@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useGame } from "@/lib/engine/store";
 import { useGameData } from "@/lib/data/context";
-import { assetUrl } from "@/lib/config";
+import { assetUrl, biomeArtwork } from "@/lib/config";
 import { Restorer } from "../art/Restorer";
 import { WildlifeSprite, type WildlifeName } from "../art/Wildlife";
 import {
@@ -63,7 +63,11 @@ export function Profile() {
             : name,
     ),
   ]);
-  const todayDone = Boolean(report);
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayDone = data.profile.playedDates.includes(todayKey) || Boolean(report);
+  const totalXp = state.xp;
+  const currentLevel = Math.floor(totalXp / 250) + 1;
+  const nextLevelXp = currentLevel * 250;
   const journal = [
     ...(report
       ? [
@@ -73,7 +77,8 @@ export function Profile() {
             score: report.total,
             outcome:
               report.notes[0]?.text ??
-              "Your first restoration report is ready.",
+              "Your field report is ready.",
+            biome: data.scenario.biome,
             report,
           },
         ]
@@ -94,9 +99,9 @@ export function Profile() {
             aria-label="Change restorer outfit"
             onClick={() => setOutfitOpen(true)}
           >
-            <Restorer outfit={state.outfit} size={90} />
+            <Restorer outfit={state.outfit} size={90} title={`${data.profile.name}, field restorer`} />
           </button>
-          <span className="profile-level">LVL {data.profile.level}</span>
+            <span className="profile-level">LVL {currentLevel}</span>
           <div>
             <h1>{data.profile.name}</h1>
             <p>
@@ -111,14 +116,14 @@ export function Profile() {
           <div>
             <span>FIELD EXPERIENCE</span>
             <strong>
-              {data.profile.xp.toLocaleString()}{" "}
-              <small>/ {data.profile.xpNext.toLocaleString()} XP</small>
+              {totalXp.toLocaleString()}{" "}
+              <small>/ {nextLevelXp.toLocaleString()} XP</small>
             </strong>
           </div>
           <div className="xp-track">
             <i
               style={{
-                width: `${(data.profile.xp / data.profile.xpNext) * 100}%`,
+                width: `${(totalXp / nextLevelXp) * 100}%`,
               }}
             />
           </div>
@@ -129,7 +134,7 @@ export function Profile() {
           icon={<Sprout aria-hidden="true" />}
           label="Projects completed"
           value={
-            data.profile.projects + Math.max(0, state.projectsCompleted - 48)
+            state.projectsCompleted
           }
         />
         <StatPill
@@ -165,16 +170,15 @@ export function Profile() {
         </div>
         <div className="calendar-grid">
           {Array.from({ length: 35 }, (_, index) => {
-            const todayIndex = 31;
-            const played =
-              (index < todayIndex &&
-                (index % 6 === 2 || index % 5 === 0 || index > 21)) ||
-              (index === todayIndex && todayDone);
-            const today = index === todayIndex;
+            const date = new Date(`${todayKey}T00:00:00.000Z`);
+            date.setUTCDate(date.getUTCDate() - (34 - index));
+            const dateKey = date.toISOString().slice(0, 10);
+            const today = dateKey === todayKey;
+            const played = data.profile.playedDates.includes(dateKey) || (today && todayDone);
             return (
               <span
-                key={index}
-                className={`${played ? "calendar-played" : ""} ${today ? "calendar-today" : ""} ${index > todayIndex ? "calendar-future" : ""}`}
+                key={dateKey}
+                className={`${played ? "calendar-played" : ""} ${today ? "calendar-today" : ""}`}
               >
                 {played && <Leaf aria-hidden="true" />}
               </span>
@@ -307,10 +311,10 @@ export function Profile() {
               }
             >
               <span className="journal-thumb">
-                <img src={assetUrl("wetland-recovering.webp")} alt="" />
+                <img src={assetUrl(biomeArtwork[entry.biome].after)} alt="" />
               </span>
               <span>
-                <small>{entry.date} · WETLAND</small>
+                <small>{entry.date} · {entry.biome.toUpperCase()}</small>
                 <strong>{entry.name}</strong>
                 <em>{entry.outcome}</em>
               </span>
@@ -388,7 +392,7 @@ export function Profile() {
         {selectedEntry?.report && (
           <>
             <h3>What went wrong</h3>
-            <p>Drainage altered the wetland water regime.</p>
+            <p>The field evidence identified a site-specific stressor.</p>
             <h3>What you did</h3>
             <ol>
               {selectedEntry.report.notes.map((note) => (

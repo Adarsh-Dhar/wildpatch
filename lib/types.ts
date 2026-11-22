@@ -17,7 +17,9 @@ export type CauseId =
   | "inflow"
   | "drought"
   | "nutrient"
-  | "invasive";
+  | "invasive"
+  | "overgrazing"
+  | "erosion";
 export type Confidence = "low" | "medium" | "high";
 export type Severity = "mild" | "moderate" | "severe";
 export type ComponentId =
@@ -46,7 +48,8 @@ export type ActionId =
   | "fish-stocking"
   | "fertilizer"
   | "wind-pump"
-  | "habitat-corridor";
+  | "habitat-corridor"
+  | "plant-native-grass";
 
 export type Conditions = {
   water: number;

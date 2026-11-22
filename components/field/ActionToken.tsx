@@ -1,6 +1,16 @@
 import type { ActionId } from "@/lib/types";
 
 export function ActionToken({ actionId }: { actionId: ActionId }) {
+  if (actionId === "plant-native-grass")
+    return (
+      <svg viewBox="0 0 80 60" aria-hidden="true">
+        <path d="M12 48h56" stroke="#776744" strokeWidth="4" strokeLinecap="round" />
+        <path d="M25 48V24m0 12q-10-4-9-13 9 1 9 13Zm0-5q10-5 10-14-10 1-10 14ZM42 48V17m0 20q-11-5-10-15 10 2 10 15Zm0-10q11-6 11-16-10 2-11 16Zm16 26V28m0 11q-10-3-10-12 9 1 10 12Zm0-7q9-5 10-13-9 1-10 13Z" fill="#83a767" stroke="#4e6942" strokeWidth="2" strokeLinejoin="round" />
+        <circle cx="25" cy="18" r="2" fill="#d6b76a" />
+        <circle cx="42" cy="11" r="2" fill="#d6b76a" />
+        <circle cx="58" cy="22" r="2" fill="#d6b76a" />
+      </svg>
+    );
   if (actionId === "bank-control")
     return (
       <svg viewBox="0 0 80 60" aria-hidden="true">

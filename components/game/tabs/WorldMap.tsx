@@ -102,8 +102,16 @@ export function WorldMap() {
     Degraded: parcels.filter((parcel) => parcel.status === "degraded").length,
     Recovering: parcels.filter((parcel) => parcel.status === "recovering")
       .length,
-    Mine: 1,
+    Mine: parcels.filter((parcel) => parcel.today).length,
   };
+  const statusCounts = {
+    healthy: parcels.filter((parcel) => parcel.status === "healthy" || parcel.status === "protected").length,
+    degraded: parcels.filter((parcel) => parcel.status === "degraded").length,
+    restoration: parcels.filter((parcel) => parcel.status === "under-restoration").length,
+    recovering: parcels.filter((parcel) => parcel.status === "recovering").length,
+  };
+  const statusPercent = (count: number) =>
+    parcels.length ? Math.round((count / parcels.length) * 100) : 0;
   const matches = (parcel: Parcel) =>
     filter === "All" || filter === "Mine"
       ? filter === "All" || parcel.today
@@ -310,7 +318,7 @@ export function WorldMap() {
       >
         <span>
           <strong>World status</strong>
-          <small>Illustrative game stats</small>
+          <small>Current parcel conditions</small>
         </span>
         <ChevronDown
           className={showStats ? "rotate-chevron" : ""}
@@ -321,23 +329,23 @@ export function WorldMap() {
         <section className="world-stats">
           <div className="world-stats-grid">
             <span>
-              ● 68%<small>Healthy</small>
+              ● {statusPercent(statusCounts.healthy)}%<small>Stable</small>
             </span>
             <span>
-              ⌁ 22%<small>Degraded</small>
+              ⌁ {statusPercent(statusCounts.degraded)}%<small>Degraded</small>
             </span>
             <span>
-              ⚒ 7%<small>Under restoration</small>
+              ⚒ {statusPercent(statusCounts.restoration)}%<small>In progress</small>
             </span>
             <span>
-              ✿ 3%<small>Recovering</small>
+              ✿ {statusPercent(statusCounts.recovering)}%<small>Recovering</small>
             </span>
           </div>
-          <div className="world-bar">
-            <i />
-            <i />
-            <i />
-            <i />
+          <div className="world-bar" aria-label="Parcel condition distribution">
+            <i style={{ width: `${statusPercent(statusCounts.healthy)}%` }} />
+            <i style={{ width: `${statusPercent(statusCounts.degraded)}%` }} />
+            <i style={{ width: `${statusPercent(statusCounts.restoration)}%` }} />
+            <i style={{ width: `${statusPercent(statusCounts.recovering)}%` }} />
           </div>
         </section>
       )}

@@ -6,10 +6,10 @@ import { actionCost, projectConditions, isActionZoneValid, restorationActions } 
 import { investigationToolZones } from "@/lib/engine/scenario";
 import { useGame } from "@/lib/engine/store";
 import { useGameData } from "@/lib/data/context";
-import { assetUrl } from "@/lib/config";
+import { assetUrl, biomeArtwork } from "@/lib/config";
 import { useSettings } from "@/lib/ui/settings-context";
 import { useDrag } from "@/lib/hooks/useDrag";
-import type { ActionId, Conditions, FieldZone, ToolId } from "@/lib/types";
+import type { ActionId, Biome, Conditions, FieldZone, ToolId } from "@/lib/types";
 import { ConditionMeter } from "../game/ui-kit";
 import { ActionToken } from "./ActionToken";
 import { InvestigationVisual } from "../game/steps/InvestigationVisual";
@@ -21,6 +21,36 @@ const zones: { id: FieldZone; label: string; x: number; y: number }[] = [
   { id: "bank", label: "Eastern bank", x: 77, y: 70 },
   { id: "upland", label: "Upland edge", x: 23, y: 75 },
 ];
+const biomeZoneLabels: Record<Biome, Record<FieldZone, string>> = {
+  wetland: {
+    ditch: "Drainage ditch",
+    stream: "Inflow stream",
+    marsh: "Central marsh",
+    bank: "Eastern bank",
+    upland: "Upland edge",
+  },
+  forest: {
+    ditch: "Dry gully",
+    stream: "Forest spring",
+    marsh: "Forest floor",
+    bank: "Woodland edge",
+    upland: "Canopy slope",
+  },
+  grassland: {
+    ditch: "Drainage furrow",
+    stream: "Seasonal stream",
+    marsh: "Low meadow",
+    bank: "Meadow edge",
+    upland: "Open prairie",
+  },
+  mountain: {
+    ditch: "Dry gully",
+    stream: "Mountain stream",
+    marsh: "Alpine hollow",
+    bank: "Rocky edge",
+    upland: "High slope",
+  },
+};
 const art: Partial<Record<ActionId, string>> = {
   "block-ditch": assetUrl("water-gate.png"),
   "restore-flow": assetUrl("water-gate.png"),
@@ -30,7 +60,7 @@ const art: Partial<Record<ActionId, string>> = {
   "wind-pump": assetUrl("wind-turbine.png"),
 };
 type Point = { x: number; y: number };
-const vagueReadout = "Not much to see here. Try another part of the fen.";
+const vagueReadout = "Not much to see here. Try another part of the landscape.";
 const actionGroups = ["All", "Hydrology", "Planting", "Invasives", "Erosion", "Water quality", "Habitat"] as const;
 const toolLabels: Record<ToolId, string> = {
   water: "Water probe",
@@ -55,6 +85,8 @@ export function WildpatchField({
   const { state, dispatch } = useGame();
   const { settings, updateSetting } = useSettings();
   const { scenario, investigationTools } = useGameData();
+  const artwork = biomeArtwork[scenario.biome];
+  const zoneLabel = (zone: FieldZone) => biomeZoneLabels[scenario.biome][zone];
   const { registerDropZone, startDrag, isOver, active } = useDrag();
   const initialConditions = scenario.conditions;
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -117,7 +149,7 @@ export function WildpatchField({
   const placeTool = (toolId: ToolId, zone: FieldZone, x: number, y: number) => {
     if (state.toolsUsed.includes(toolId)) return;
     const valid = investigationToolZones[toolId].includes(zone);
-    if (!valid) dispatch({ type: "SET_TOAST", message: "Not much to see here. Try another part of the fen." });
+    if (!valid) dispatch({ type: "SET_TOAST", message: "Not much to see here. Try another part of the landscape." });
     setScanZone(zone);
     window.setTimeout(() => {
       dispatch({ type: "USE_TOOL", id: toolId, zone, x, y, valid });
@@ -247,19 +279,19 @@ export function WildpatchField({
     startDrag(event, { kind: "action", id, label: name });
 
   return (
-    <section className={`restore-field-wrap scene-${mode}`} aria-label="Willow Fen interactive field">
+    <section className={`restore-field-wrap scene-${mode}`} aria-label={`${scenario.siteName} interactive ${scenario.biome} field`}>
       <div
         ref={fieldRef}
         className="restore-field"
-        aria-label="Willow Fen field. Drag or pinch empty land to move the map."
+        aria-label={`${scenario.siteName} ${scenario.biome} field. Drag or pinch empty land to move the map.`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
         <div className="restore-world" style={{ transform: `translate3d(calc(-50% + ${view.x}px), calc(-50% + ${view.y}px), 0) scale(${view.scale})` }}>
-          <img className="restore-land restore-land-dry" src={assetUrl("wetland-dry.webp")} alt="Willow Fen wetlands with a drainage channel" draggable={false} />
-          <img className="restore-land restore-land-recovering" src={assetUrl("wetland-recovering.webp")} alt="Projected recovery of the Willow Fen wetlands" draggable={false} style={{ opacity: restorationPercent }} />
+          <img className="restore-land restore-land-dry" src={assetUrl(artwork.before)} alt={`${scenario.siteName} ${scenario.biome} field before restoration`} draggable={false} />
+          <img className="restore-land restore-land-recovering" src={assetUrl(artwork.after)} alt={`Projected recovery of ${scenario.siteName}`} draggable={false} style={{ opacity: restorationPercent }} />
           {settings.placementGrid && <div className="restore-grid" aria-hidden="true" />}
           <div className="restore-zones">
             {zones.map((zone) => (
@@ -269,10 +301,10 @@ export function WildpatchField({
                 ref={registerZone(zone.id)}
                 className={`restore-zone-label ${zoneDropClass(zone.id)} ${scanZone === zone.id ? "zone-scanning" : ""}`}
                 style={{ left: `${zone.x}%`, top: `${zone.y}%` }}
-                aria-label={`Drop zone: ${zone.label}`}
+                aria-label={`Drop zone: ${zoneLabel(zone.id)}`}
                 onClick={() => zoneClick(zone)}
               >
-                {zone.label}
+                {zoneLabel(zone.id)}
               </button>
             ))}
           </div>
@@ -301,7 +333,7 @@ export function WildpatchField({
                 type="button"
                 className={`field-evidence-flag ${(state.toolPlacements[toolId]?.valid ?? true) ? "" : "flag-vague"} ${openReading === toolId ? "flag-open" : ""}`}
                 style={{ left: `${position.x}%`, top: `${position.y}%` }}
-                aria-label={`Open ${tool.name} evidence at ${zones.find((zone) => zone.id === position.zone)?.label}`}
+                aria-label={`Open ${tool.name} evidence at ${zoneLabel(position.zone)}`}
                 onClick={() => setOpenReading((current) => current === toolId ? null : toolId)}
               >
                 <Search aria-hidden="true" />
@@ -324,7 +356,7 @@ export function WildpatchField({
                 type="button"
                 className={`restore-piece ${selectedPiece?.id === piece.id ? "restore-piece-selected" : ""} ${invalidPlacement ? "piece-invalid" : ""} ${prerequisiteMissing || action.warning ? "piece-warning" : ""}`}
                 style={{ left: `${piece.x}%`, top: `${piece.y}%`, transform: `translate(-50%, -50%) rotate(${piece.rotation ?? 0}deg)` }}
-                aria-label={`Order ${piece.order}, ${action.name} at ${zones.find((zone) => zone.id === piece.zone)?.label}. Select or drag to move.`}
+                aria-label={`Order ${piece.order}, ${action.name} at ${zoneLabel(piece.zone)}. Select or drag to move.`}
                 aria-pressed={selectedPiece?.id === piece.id}
                 aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
                 onKeyDown={(event) => movePieceByKeyboard(piece.id, event)}
@@ -364,7 +396,7 @@ export function WildpatchField({
           )}
           {scanZone && <span className="field-scan-ring" style={{ left: `${zones.find((zone) => zone.id === scanZone)?.x}%`, top: `${zones.find((zone) => zone.id === scanZone)?.y}%` }} />}
         </div>
-        <span className="restore-field-coordinates">WILLOW FEN · WETLAND 04</span>
+        <span className="restore-field-coordinates">{scenario.siteName.toUpperCase()} · {scenario.biome.toUpperCase()}</span>
         <div className="restore-field-controls">
           <button aria-label="Zoom in" onClick={() => setView((value) => ({ ...value, scale: Math.min(1.8, value.scale + 0.12) }))}><Plus aria-hidden="true" /></button>
           <button aria-label="Zoom out" onClick={() => setView((value) => ({ ...value, scale: Math.max(0.8, value.scale - 0.12) }))}><Minus aria-hidden="true" /></button>
@@ -428,7 +460,7 @@ export function WildpatchField({
       {selectedPiece && (
         <aside className="piece-inspector">
           <strong>{selectedPiece.order}. {restorationActions.find((item) => item.id === selectedPiece.actionId)?.name}</strong>
-          <span>{zones.find((zone) => zone.id === selectedPiece.zone)?.label}</span>
+          <span>{zoneLabel(selectedPiece.zone)}</span>
           <span>{actionCost(selectedPiece)} credits · {restorationActions.find((item) => item.id === selectedPiece.actionId)?.durationDays} days</span>
           {selectedPiece.actionId === "block-ditch" && <label>Gate opening · {selectedPiece.settings.openness ?? 20}%<input type="range" min="0" max="100" value={selectedPiece.settings.openness ?? 20} onChange={(event) => dispatch({ type: "UPDATE_PIECE_SETTING", id: selectedPiece.id, key: "openness", value: Number(event.target.value) })} /></label>}
           {selectedPiece.actionId === "plant-sedges" && <label>Plant density · {selectedPiece.settings.density ?? 3}<input type="range" min="1" max="5" value={selectedPiece.settings.density ?? 3} onChange={(event) => dispatch({ type: "UPDATE_PIECE_SETTING", id: selectedPiece.id, key: "density", value: Number(event.target.value) })} /></label>}

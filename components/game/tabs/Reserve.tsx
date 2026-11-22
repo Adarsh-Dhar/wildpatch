@@ -27,7 +27,6 @@ export function Reserve() {
   const milestones = data.milestones;
   const [period, setPeriod] = useState<Period>("daily");
   const [milestoneOpen, setMilestoneOpen] = useState<number | null>(null);
-  const [feed, setFeed] = useState(data.recentRestorations);
   const [debugStage, setDebugStage] = useState<number | null>(null);
   useEffect(() => {
     if (
@@ -37,21 +36,6 @@ export function Reserve() {
       return;
     setDebugStage(2);
   }, []);
-  useEffect(() => {
-    if (settings.reducedMotion || document.visibilityState !== "visible")
-      return;
-    let next = 0;
-    const id = window.setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      const entry =
-        data.recentRestorations[next % data.recentRestorations.length];
-      next += 1;
-      setFeed((current) =>
-        [{ ...entry, time: "just now" }, ...current].slice(0, 8),
-      );
-    }, 12000);
-    return () => window.clearInterval(id);
-  }, [data.recentRestorations, settings.reducedMotion]);
   const points = state.communityPoints;
   const growthStage =
     debugStage ??
@@ -70,25 +54,38 @@ export function Reserve() {
               (growthStage === 0 ? 0 : stageThresholds[growthStage - 1]))) *
             100,
         );
+  const weeklyCompletions =
+    data.reserve.weeklyRestorations +
+    Math.max(0, state.projectsCompleted - data.profile.projects);
+  const resetMilliseconds = Math.max(
+    0,
+    new Date(data.reserve.weeklyGoalEndsAt).getTime() - Date.now(),
+  );
+  const resetDays = Math.floor(resetMilliseconds / 86_400_000);
+  const resetHours = Math.floor((resetMilliseconds % 86_400_000) / 3_600_000);
+  const resetLabel = resetDays
+    ? `${resetDays}d ${resetHours}h left`
+    : `${resetHours}h ${Math.floor((resetMilliseconds % 3_600_000) / 60_000)}m left`;
   const selectedLeaderboard = useMemo(() => {
     const rows = data.leaderboard[period].map((item) =>
-      item.name === "you"
+      item.isYou
         ? {
             ...item,
             score:
               period === "daily"
                 ? state.bestScore
                 : period === "weekly"
-                  ? state.restorationPoints
-                  : Math.max(0, state.communityPoints - data.reserve.points),
-            flair: "Restoration Specialist",
+                  ? data.profile.weeklyScore + Math.max(0, state.bestScore - data.profile.dailyBestScore)
+                  : data.profile.totalScore + Math.max(0, state.bestScore - data.profile.dailyBestScore),
           }
         : item,
     );
     return [...rows].sort((first, second) => second.score - first.score);
   }, [
     data.leaderboard,
-    data.reserve.points,
+    data.profile.dailyBestScore,
+    data.profile.totalScore,
+    data.profile.weeklyScore,
     period,
     state.bestScore,
     state.communityPoints,
@@ -153,20 +150,19 @@ export function Reserve() {
         <div className="goal-title">
           <div>
             <span className="eyebrow">THIS WEEK&apos;S SHARED GOAL</span>
-            <h2>Restore 120 wetland parcels.</h2>
+            <h2>Complete {data.reserve.weeklyTarget} restorations this week.</h2>
           </div>
           <span className="goal-mark">
             <Waves aria-hidden="true" />
           </span>
         </div>
         <p>
-          {data.reserve.progress + Math.max(0, points - data.reserve.points)} of
-          120 restorations · {data.reserve.contributors} neighbors pitching in
+          {weeklyCompletions} of {data.reserve.weeklyTarget} restorations · {data.reserve.contributors + (state.projectsCompleted > data.profile.projects ? 1 : 0)} neighbors pitching in
         </p>
         <div className="goal-track">
           <i
             style={{
-              width: `${Math.min(100, ((data.reserve.progress + Math.max(0, points - data.reserve.points)) / 120) * 100)}%`,
+              width: `${Math.min(100, (weeklyCompletions / data.reserve.weeklyTarget) * 100)}%`,
             }}
           />
         </div>
@@ -175,7 +171,7 @@ export function Reserve() {
             Next stage: {stageNames[Math.min(3, growthStage + 1)]}
           </strong>
           <span>
-            {Math.max(0, nextGoal - points)} points to go · 2d 14h left
+            {Math.max(0, nextGoal - points)} points to go · {resetLabel}
           </span>
         </div>
         <div className="reserve-progress">
@@ -259,15 +255,15 @@ export function Reserve() {
         <ol className="leaderboard-list">
           {selectedLeaderboard.map((row, index) => (
             <li
-              key={`${period}-${row.name}`}
-              className={row.name === "you" ? "your-leader-row" : ""}
+              key={`${period}-${row.handle}`}
+              className={row.isYou ? "your-leader-row" : ""}
             >
               <span className={`rank-medal medal-${index + 1}`}>
                 {index < 3 ? ["GOLD", "SILVER", "BRONZE"][index] : index + 1}
               </span>
               <span className="leader-avatar">
                 <span>
-                  {row.name === "you" ? (
+                  {row.isYou ? (
                     <Restorer outfit={state.outfit} size={38} />
                   ) : (
                     <WildlifeSprite
@@ -283,9 +279,7 @@ export function Reserve() {
                 </span>
               </span>
               <span className="leader-name">
-                <strong>
-                  {row.name === "you" ? "u/fern_wilder" : `u/${row.name}`}
-                </strong>
+                <strong>{row.handle}</strong>
                 <small>{row.flair}</small>
               </span>
               <b>{row.score}</b>
@@ -295,11 +289,13 @@ export function Reserve() {
         <div className="your-rank-row">
           <span>YOUR RANK</span>
           <strong>
-            {state.bestScore
-              ? `#${Math.max(1, 12 - Math.floor(state.bestScore / 10))}`
+            {selectedLeaderboard.findIndex((row) => row.isYou) >= 0
+              ? `#${selectedLeaderboard.findIndex((row) => row.isYou) + 1}`
               : "—"}
           </strong>
-          <span>{state.bestScore} pts · Fern Wilder</span>
+          <span>
+            {selectedLeaderboard.find((row) => row.isYou)?.score ?? 0} pts · {data.profile.name}
+          </span>
         </div>
       </section>
       <section className="recent-feed">
@@ -308,29 +304,31 @@ export function Reserve() {
             <span className="eyebrow">FIELD NOTES FROM THE COMMUNITY</span>
             <h2>Recent restorations</h2>
           </div>
-          <span className="live-feed">
-            <i /> LIVE
-          </span>
+          <span className="live-feed">LATEST</span>
         </div>
         <div className="recent-list">
-          {feed.map((entry, index) => (
-            <article
-              key={`${entry.player}-${entry.parcel}-${index}`}
-              className="recent-entry"
-            >
-              <span className="recent-wildlife">
-                <WildlifeSprite
-                  species={speciesNames[entry.species] ?? "Heron"}
-                  size={34}
-                />
-              </span>
-              <span>
-                <strong>{entry.player}</strong>
-                <small>restored {entry.parcel}</small>
-              </span>
-              <time>{entry.time}</time>
-            </article>
-          ))}
+          {data.recentRestorations.length ? (
+            data.recentRestorations.map((entry, index) => (
+              <article
+                key={`${entry.player}-${entry.parcel}-${index}`}
+                className="recent-entry"
+              >
+                <span className="recent-wildlife">
+                  <WildlifeSprite
+                    species={speciesNames[entry.species] ?? "Heron"}
+                    size={34}
+                  />
+                </span>
+                <span>
+                  <strong>{entry.player}</strong>
+                  <small>restored {entry.parcel}</small>
+                </span>
+                <time>{entry.time}</time>
+              </article>
+            ))
+          ) : (
+            <p>No field reports have been saved yet.</p>
+          )}
         </div>
       </section>
       <BottomSheet

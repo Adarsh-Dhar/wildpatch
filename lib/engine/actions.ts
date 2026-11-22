@@ -163,6 +163,18 @@ export const restorationActions: RestorationAction[] = [
     recoveryPoints: 0,
     icon: "grove",
   },
+  {
+    id: "plant-native-grass",
+    name: "Sow native meadow seed",
+    group: "Planting",
+    cost: 18,
+    labor: 2,
+    durationDays: 3,
+    role: "irrelevant",
+    effects: { vegetation: 12, soil: 2 },
+    recoveryPoints: 3,
+    icon: "sedge",
+  },
 ];
 
 export const affectedComponents: Record<ActionId, ComponentId[]> = {
@@ -176,13 +188,15 @@ export const affectedComponents: Record<ActionId, ComponentId[]> = {
   fertilizer: ["vegetation", "waterQuality"],
   "wind-pump": ["hydrology"],
   "habitat-corridor": ["wildlife"],
+  "plant-native-grass": ["vegetation", "soil"],
 };
 
 const validZones: Partial<Record<ActionId, FieldZone[]>> = {
   "block-ditch": ["ditch"],
   "restore-flow": ["stream", "ditch"],
   "plant-sedges": ["marsh", "bank"],
-  "monitor-water": ["ditch", "stream", "marsh", "bank"],
+  "monitor-water": ["ditch", "stream", "marsh", "bank", "upland"],
+  "plant-native-grass": ["bank", "upland"],
 };
 
 export function actionCost(piece: PlacedPiece) {
